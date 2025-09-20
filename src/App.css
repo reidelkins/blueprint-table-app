@@ -1,0 +1,174 @@
+.app {
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.app h1 {
+  margin-bottom: 20px;
+  color: #182026;
+}
+
+.main-card {
+  height: 80vh;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.table-section {
+  margin-bottom: 30px;
+}
+
+.table-section h3 {
+  margin-bottom: 15px;
+  color: #182026;
+  font-size: 18px;
+}
+
+.table-container {
+  height: 400px;
+  width: 100%;
+  border: 1px solid #e1e8ed;
+  border-radius: 3px;
+  overflow: auto;
+}
+
+.bulk-edit-dialog .bp5-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 9999 !important;
+}
+
+/* Highlight focused row in BlueprintJS tables */
+.bp5-table-body .bp5-table-row.bp5-table-row-focused .bp5-table-cell {
+  background-color: #48aff0 !important;
+  color: white !important;
+}
+
+.bp5-table-body .bp5-table-row.bp5-table-row-focused .bp5-table-cell:hover {
+  background-color: #137cbd !important;
+}
+
+/* Fallback for cell focus -> row highlighting */
+.bp5-table-body .bp5-table-cell.bp5-table-cell-focused {
+  background-color: #48aff0 !important;
+  color: white !important;
+}
+
+/* If row focus classes don't exist, target parent row of focused cell */
+.bp5-table-body .bp5-table-cell.bp5-table-cell-focused ~ .bp5-table-cell,
+.bp5-table-body .bp5-table-cell:has(+ .bp5-table-cell-focused),
+.bp5-table-row:has(.bp5-table-cell-focused) .bp5-table-cell {
+  background-color: #48aff0 !important;
+  color: white !important;
+}
+
+/* Table cell styling with proper height */
+.bp5-table-body .bp5-table-cell {
+  padding: 8px !important;
+  min-height: 50px !important;
+  height: 50px !important;
+  vertical-align: middle !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-input,
+.bp5-table-body .bp5-table-cell .bp5-button,
+.bp5-table-body .bp5-table-cell .bp5-editable-text {
+  min-height: 32px !important;
+  font-size: 14px !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-numeric-input .bp5-input {
+  padding: 8px 12px !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-button {
+  padding: 8px 12px !important;
+  text-align: left !important;
+}
+
+.bp5-table-body .bp5-table-row {
+  height: 50px !important;
+}
+
+/* Dark mode support */
+.bp5-dark {
+  background-color: #293742 !important;
+}
+
+.bp5-dark .app {
+  background-color: #293742 !important;
+  color: #f5f8fa !important;
+}
+
+.bp5-dark .app h1 {
+  color: #f5f8fa !important;
+}
+
+.bp5-dark .table-section h3 {
+  color: #f5f8fa !important;
+}
+
+.bp5-dark .table-container {
+  border-color: #394b59 !important;
+  background-color: #30404d !important;
+}
+
+.bp5-dark .main-card {
+  background-color: #30404d !important;
+  border-color: #394b59 !important;
+}
+
+.bp5-dark .bp5-card {
+  background-color: #30404d !important;
+  color: #f5f8fa !important;
+}
+
+/* Dark mode table headers */
+.bp5-dark .bp5-table-header {
+  background-color: #30404d !important;
+}
+
+.bp5-dark .bp5-table-column-header-cell {
+  background-color: #30404d !important;
+  color: #f5f8fa !important;
+  border-color: #394b59 !important;
+}
+
+/* Input fields within table cells - inherit cell background */
+.bp5-table-body .bp5-table-cell .bp5-input {
+  background-color: transparent !important;
+  color: inherit !important;
+  border: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-input:focus {
+  border-color: #48aff0 !important;
+  box-shadow: 0 0 0 1px #48aff0 !important;
+}
+
+/* Numeric input */
+.bp5-table-body .bp5-table-cell .bp5-numeric-input .bp5-input {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-numeric-input {
+  background-color: transparent !important;
+}
+
+/* Date input */
+.bp5-table-body .bp5-table-cell .bp5-date-input .bp5-input {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+.bp5-table-body .bp5-table-cell .bp5-date-input {
+  background-color: transparent !important;
+}
+
+/* Dark mode specific overrides */
+.bp5-dark .bp5-table-body .bp5-table-cell .bp5-input {
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
