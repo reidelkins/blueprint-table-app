@@ -14,8 +14,15 @@
   padding: 20px;
 }
 
+/* Ensure tables take full width in sidebar layout */
 .table-section {
+  width: 100%;
+  flex-shrink: 0;
   margin-bottom: 30px;
+}
+
+.table-container {
+  width: 100%;
 }
 
 .table-section h3 {
@@ -171,4 +178,21 @@
 /* Dark mode specific overrides */
 .bp5-dark .bp5-table-body .bp5-table-cell .bp5-input {
   border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Sidebar dark mode support */
+.bp5-dark .sidebar {
+  border-color: #394b59 !important;
+}
+
+.bp5-dark .sidebar .bp5-button {
+  color: #f5f8fa !important;
+}
+
+.bp5-dark .sidebar h4 {
+  color: #f5f8fa !important;
+}
+
+.bp5-dark .sidebar p {
+  color: #a7b6c2 !important;
 }

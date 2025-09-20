@@ -1,5 +1,5 @@
 import { Table2, Column, Cell, ColumnHeaderCell, EditableCell, FocusMode } from '@blueprintjs/table';
-import { Card, Menu, MenuItem, MenuDivider, Switch, Checkbox, Button, Dialog, DialogBody, DialogFooter, InputGroup, NumericInput } from '@blueprintjs/core';
+import { Card, Menu, MenuItem, MenuDivider, Switch, Checkbox, Button, Dialog, DialogBody, DialogFooter, InputGroup, NumericInput, Collapse } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
 import { DateInput } from '@blueprintjs/datetime';
 import type { Person } from './data';
@@ -59,6 +59,22 @@ function App() {
   
   const [bulkEditValue, setBulkEditValue] = useState('');
   const [focusedRegion, setFocusedRegion] = useState<any>(undefined);
+  
+  // Sidebar state
+  const [sidebarSections, setSidebarSections] = useState({
+    section1: false,
+    section2: false,
+    section3: false
+  });
+
+  const toggleSidebarSection = (section: 'section1' | 'section2' | 'section3') => {
+    setSidebarSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
+
+  const isAnySidebarOpen = sidebarSections.section1 || sidebarSections.section2 || sidebarSections.section3;
 
   // Apply dark mode to document body and html
   useEffect(() => {
@@ -398,20 +414,116 @@ function App() {
   );
 
   return (
-    <div className={`app ${isDarkMode ? 'bp5-dark' : ''}`}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <h1>Employee Directory - Multiple Tables</h1>
+    <div className={`app ${isDarkMode ? 'bp5-dark' : ''}`} style={{ height: '100vh', overflow: 'hidden' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 20px 10px 20px', flexShrink: 0 }}>
+        <h1 style={{ margin: 0 }}>Employee Directory - Multiple Tables</h1>
         <Button
           icon={isDarkMode ? 'flash' : 'moon'}
           onClick={toggleDarkMode}
           text={isDarkMode ? 'Light Mode' : 'Dark Mode'}
         />
       </div>
-      <Card className="main-card">
-        {renderTable("Engineering Team")}
-        {renderTable("Sales Team")}
-        {renderTable("Marketing Team")}
-      </Card>
+      
+      {/* Main Content Area */}
+      <div style={{ display: 'flex', height: 'calc(100vh - 80px)', overflow: 'hidden' }}>
+        {/* Left Sidebar */}
+        <div className="sidebar" style={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          width: isAnySidebarOpen ? '300px' : '60px',
+          transition: 'width 0.3s ease',
+          borderRight: '1px solid #e1e8ed',
+          backgroundColor: isDarkMode ? '#30404d' : '#f5f8fa'
+        }}>
+          {/* Section 1 */}
+          <div style={{ borderBottom: '1px solid #e1e8ed' }}>
+            <Button
+              icon="settings"
+              minimal
+              fill
+              onClick={() => toggleSidebarSection('section1')}
+              text={isAnySidebarOpen ? 'Settings' : undefined}
+              style={{ 
+                justifyContent: isAnySidebarOpen ? 'flex-start' : 'center',
+                height: '50px',
+                borderRadius: 0
+              }}
+            />
+            <Collapse isOpen={sidebarSections.section1}>
+              <div style={{ padding: '20px', minHeight: '200px' }}>
+                <h4>Settings Panel</h4>
+                <p>Settings content goes here...</p>
+              </div>
+            </Collapse>
+          </div>
+          
+          {/* Section 2 */}
+          <div style={{ borderBottom: '1px solid #e1e8ed' }}>
+            <Button
+              icon="filter"
+              minimal
+              fill
+              onClick={() => toggleSidebarSection('section2')}
+              text={isAnySidebarOpen ? 'Filters' : undefined}
+              style={{ 
+                justifyContent: isAnySidebarOpen ? 'flex-start' : 'center',
+                height: '50px',
+                borderRadius: 0
+              }}
+            />
+            <Collapse isOpen={sidebarSections.section2}>
+              <div style={{ padding: '20px', minHeight: '200px' }}>
+                <h4>Filters Panel</h4>
+                <p>Filter content goes here...</p>
+              </div>
+            </Collapse>
+          </div>
+          
+          {/* Section 3 */}
+          <div style={{ flex: 1 }}>
+            <Button
+              icon="chart"
+              minimal
+              fill
+              onClick={() => toggleSidebarSection('section3')}
+              text={isAnySidebarOpen ? 'Analytics' : undefined}
+              style={{ 
+                justifyContent: isAnySidebarOpen ? 'flex-start' : 'center',
+                height: '50px',
+                borderRadius: 0
+              }}
+            />
+            <Collapse isOpen={sidebarSections.section3}>
+              <div style={{ padding: '20px', minHeight: '200px' }}>
+                <h4>Analytics Panel</h4>
+                <p>Analytics content goes here...</p>
+              </div>
+            </Collapse>
+          </div>
+        </div>
+        
+        {/* Main Table Area */}
+        <div style={{ 
+          flex: 1, 
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          <Card className="main-card" style={{ 
+            flex: 1,
+            margin: '0 20px 20px 20px',
+            padding: '20px',
+            overflow: 'auto',
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            {renderTable("Engineering Team")}
+            {renderTable("Sales Team")}
+            {renderTable("Marketing Team")}
+          </Card>
+        </div>
+      </div>
       
       <Dialog
         isOpen={bulkEditDialog.isOpen}
