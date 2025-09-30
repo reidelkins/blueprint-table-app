@@ -1,38 +1,17 @@
-import { Table2, Column, Cell, ColumnHeaderCell, EditableCell, FocusMode } from '@blueprintjs/table';
-import { Card, Menu, MenuItem, MenuDivider, Switch, Checkbox, Button, Dialog, DialogBody, DialogFooter, InputGroup, NumericInput, Collapse } from '@blueprintjs/core';
+import { Card, MenuItem, Switch, Button, Dialog, DialogBody, DialogFooter, InputGroup, NumericInput, Collapse } from '@blueprintjs/core';
 import { Select } from '@blueprintjs/select';
 import { DateInput } from '@blueprintjs/datetime';
 import type { Person } from './data';
 import { useTableStore, getProfessionOptions } from './store';
+import { Department as DepartmentEnum } from './data';
 import { FIELD_CONFIGS, FieldType } from './fieldTypes';
-import { useState, useEffect } from 'react';
+import { DepartmentTable } from './DepartmentTable';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import '@blueprintjs/core/lib/css/blueprint.css';
 import '@blueprintjs/table/lib/css/table.css';
 import '@blueprintjs/datetime2/lib/css/blueprint-datetime2.css';
 import './App.css'
 
-const getDepartmentColor = (department: string, isSelected: boolean, isDarkMode: boolean) => {
-  const colors = {
-    'Engineering': { normal: '#e8f5e8', selected: '#c3e6c3', dark: { normal: '#2d4a2d', selected: '#3a5f3a' } },
-    'Marketing': { normal: '#fff0e6', selected: '#ffd9b3', dark: { normal: '#4a3d2d', selected: '#5f4f3a' } },
-    'Sales': { normal: '#e6f3ff', selected: '#b3d9ff', dark: { normal: '#2d3f4a', selected: '#3a4f5f' } },
-    'HR': { normal: '#ffe6f0', selected: '#ffb3d9', dark: { normal: '#4a2d3f', selected: '#5f3a4f' } },
-    'Finance': { normal: '#f0e6ff', selected: '#d9b3ff', dark: { normal: '#3f2d4a', selected: '#4f3a5f' } },
-    'Operations': { normal: '#e6ffe6', selected: '#b3ffb3', dark: { normal: '#2d4a2d', selected: '#3a5f3a' } },
-    'Product': { normal: '#ffe6e6', selected: '#ffb3b3', dark: { normal: '#4a2d2d', selected: '#5f3a3a' } },
-    'Design': { normal: '#f5e6ff', selected: '#e6b3ff', dark: { normal: '#422d4a', selected: '#523a5f' } },
-    'Legal': { normal: '#e6f0ff', selected: '#b3d1ff', dark: { normal: '#2d3a4a', selected: '#3a475f' } },
-    'Customer Success': { normal: '#fff5e6', selected: '#ffe6b3', dark: { normal: '#4a422d', selected: '#5f523a' } }
-  };
-  
-  const departmentColors = colors[department as keyof typeof colors];
-  if (!departmentColors) return isDarkMode ? '#30404d' : '#ffffff';
-  
-  if (isDarkMode) {
-    return isSelected ? departmentColors.dark.selected : departmentColors.dark.normal;
-  }
-  return isSelected ? departmentColors.selected : departmentColors.normal;
-};
 
 function App() {
   const { 
@@ -87,41 +66,11 @@ function App() {
     }
   }, [isDarkMode]);
 
-  const renderSelectionCell = (rowIndex: number) => {
-    const person = sortedData[rowIndex];
-    const isSelected = selectedRows.has(person.id);
-    const backgroundColor = getDepartmentColor(person.department, isSelected, isDarkMode);
-    
-    return (
-      <Cell style={{ padding: '8px', backgroundColor }}>
-        <Checkbox
-          checked={isSelected}
-          onChange={(e) => toggleRowSelection(rowIndex, (e.nativeEvent as any).shiftKey)}
-        />
-      </Cell>
-    );
-  };
-
-  const renderSelectionHeader = () => {
-    const allSelected = sortedData.length > 0 && sortedData.every(person => selectedRows.has(person.id));
-    const someSelected = selectedRows.size > 0;
-    
-    return (
-      <ColumnHeaderCell>
-        <Checkbox
-          checked={allSelected}
-          indeterminate={someSelected && !allSelected}
-          onChange={() => allSelected ? clearSelection() : selectAllRows()}
-        />
-      </ColumnHeaderCell>
-    );
-  };
-
-  const openBulkEditDialog = (column: keyof Person, columnName: string) => {
+  const openBulkEditDialog = useCallback((column: keyof Person, columnName: string) => {
     if (selectedRows.size === 0) return;
     setBulkEditDialog({ isOpen: true, column, columnName });
     setBulkEditValue('');
-  };
+  }, [selectedRows.size]);
 
   const handleBulkEdit = () => {
     if (!bulkEditDialog.column) return;
@@ -139,279 +88,17 @@ function App() {
     setBulkEditValue('');
   };
 
-  const renderEditableCell = (rowIndex: number, columnKey: keyof Person) => {
-    const person = sortedData[rowIndex];
-    const value = person[columnKey];
-    const fieldConfig = FIELD_CONFIGS[columnKey];
-    const isSelected = selectedRows.has(person.id);
-    const backgroundColor = getDepartmentColor(person.department, isSelected, isDarkMode);
-
-    const handleChange = (newValue: any) => {
-      let processedValue: any = newValue;
-      
-      if (fieldConfig.type === FieldType.INTEGER) {
-        processedValue = typeof newValue === 'number' ? newValue : parseInt(newValue) || 0;
-      } else if (fieldConfig.type === FieldType.DECIMAL) {
-        processedValue = typeof newValue === 'number' ? newValue : parseFloat(newValue) || 0;
-      } else if (fieldConfig.type === FieldType.BOOLEAN) {
-        processedValue = newValue === 'true' || newValue === true;
-      } else if (fieldConfig.type === FieldType.DATE) {
-        processedValue = newValue instanceof Date ? newValue.toISOString().split('T')[0] : newValue;
-      }
-      
-      updatePerson(person.id, columnKey, processedValue);
-    };
-
-    // Handle different field types
-    if (fieldConfig.type === FieldType.SELECT) {
-      return (
-        <Cell style={{ padding: '8px', backgroundColor }}>
-          <Select<string>
-            items={fieldConfig.options || []}
-            itemRenderer={(item, { handleClick }) => (
-              <MenuItem text={item} onClick={handleClick} />
-            )}
-            onItemSelect={(item) => handleChange(item)}
-            activeItem={String(value)}
-            filterable={false}
-            popoverProps={{ minimal: true }}
-          >
-            <Button 
-              text={String(value)} 
-              fill={true} 
-              minimal={true}
-              small={true}
-              style={{ minHeight: '24px', justifyContent: 'flex-start' }}
-            />
-          </Select>
-        </Cell>
-      );
-    }
-
-    if (fieldConfig.type === FieldType.SELECT_WITH_CUSTOM) {
-      const customOptions = getProfessionOptions();
-      
-      return (
-        <Cell style={{ padding: '8px', backgroundColor }}>
-          <Select<string>
-            items={customOptions}
-            itemRenderer={(item, { handleClick }) => (
-              <MenuItem text={item} onClick={handleClick} />
-            )}
-            onItemSelect={(item) => handleChange(item)}
-            activeItem={String(value)}
-            createNewItemFromQuery={(query) => query}
-            createNewItemRenderer={(query, active) => (
-              <MenuItem
-                text={`Create "${query}"`}
-                active={active}
-                onClick={() => {
-                  addCustomProfession(query);
-                  handleChange(query);
-                }}
-              />
-            )}
-            filterable={true}
-            popoverProps={{ minimal: true }}
-          >
-            <Button 
-              text={String(value)} 
-              fill={true} 
-              minimal={true}
-              small={true}
-              style={{ minHeight: '24px', justifyContent: 'flex-start' }}
-            />
-          </Select>
-        </Cell>
-      );
-    }
-
-    if (fieldConfig.type === FieldType.BOOLEAN) {
-      return (
-        <Cell style={{ padding: '8px', textAlign: 'center', backgroundColor }}>
-          <Switch
-            checked={value as boolean}
-            onChange={(e) => handleChange(e.currentTarget.checked)}
-            large={false}
-          />
-        </Cell>
-      );
-    }
-
-    if (fieldConfig.type === FieldType.INTEGER) {
-      return (
-        <Cell style={{ padding: '8px', backgroundColor }}>
-          <NumericInput
-            value={value as number}
-            onValueChange={(num) => handleChange(num)}
-            min={fieldConfig.min}
-            max={fieldConfig.max}
-            fill={true}
-            buttonPosition="none"
-            style={{ minHeight: '24px', backgroundColor: 'transparent' }}
-          />
-        </Cell>
-      );
-    }
-
-    if (fieldConfig.type === FieldType.DATE) {
-      return (
-        <Cell style={{ padding: '8px', backgroundColor }}>
-          <DateInput
-            value={String(value || '')}
-            onChange={(dateStr) => handleChange(dateStr)}
-            fill={true}
-            inputProps={{ style: { backgroundColor: 'transparent' } }}
-          />
-        </Cell>
-      );
-    }
-
-    // Default string field
-    return (
-      <Cell style={{ padding: '8px', backgroundColor }}>
-        <EditableCell
-          value={String(value)}
-          onConfirm={(newValue) => handleChange(newValue)}
-          onCancel={() => {}}
-        />
-      </Cell>
-    );
-  };
-
-  const renderSortMenu = (columnKey: keyof Person, columnName: string) => {
-    const currentSort = sortConfigs.find(config => config.column === columnKey);
-    const sortIndex = sortConfigs.findIndex(config => config.column === columnKey);
-    const hasSelection = selectedRows.size > 0;
-    
-    return (
-      <Menu>
-        <MenuItem
-          icon="sort-asc"
-          text={`Sort Ascending${sortIndex >= 0 ? ` (${sortIndex + 1})` : ''}`}
-          onClick={() => handleSort(columnKey, 'asc')}
-          active={currentSort?.direction === 'asc'}
-        />
-        <MenuItem
-          icon="sort-desc"
-          text={`Sort Descending${sortIndex >= 0 ? ` (${sortIndex + 1})` : ''}`}
-          onClick={() => handleSort(columnKey, 'desc')}
-          active={currentSort?.direction === 'desc'}
-        />
-        {currentSort && (
-          <MenuItem
-            icon="cross"
-            text="Clear Sort"
-            onClick={() => clearSort(columnKey)}
-          />
-        )}
-        <MenuDivider />
-        <MenuItem
-          icon="edit"
-          text={`Bulk Edit ${columnName} (${selectedRows.size} selected)`}
-          onClick={() => openBulkEditDialog(columnKey, columnName)}
-          disabled={!hasSelection}
-        />
-      </Menu>
-    );
-  };
-
-  const renderColumnHeader = (name: string, columnKey: keyof Person) => {
-    const fieldConfig = FIELD_CONFIGS[columnKey];
-    const typeIndicator = fieldConfig.type === FieldType.INTEGER ? ' 🔢' : 
-                         fieldConfig.type === FieldType.DATE ? ' 📅' :
-                         fieldConfig.type === FieldType.SELECT ? ' 📋' :
-                         fieldConfig.type === FieldType.SELECT_WITH_CUSTOM ? ' 📋+' :
-                         fieldConfig.type === FieldType.BOOLEAN ? ' ⚡' : '';
-    
-    return (
-      <ColumnHeaderCell 
-        name={`${name}${typeIndicator}`}
-        menuRenderer={() => renderSortMenu(columnKey, name)}
-      />
-    );
-  };
-
-  const renderTable = (title: string) => (
-    <div className="table-section">
-      <h3>{title}</h3>
-      <div className="table-container">
-        <Table2
-          defaultRowHeight={50}
-          minRowHeight={50}
-          maxRowHeight={50}
-          numRows={sortedData.length}
-          enableRowHeader={false}
-          enableColumnInteractionBar={false}
-          columnWidths={[50, 80, 120, undefined, undefined, undefined, undefined, undefined, undefined, undefined]}
-          cellRendererDependencies={[sortedData, sortConfigs, selectedRows, focusedRegion]}
-          focusedRegion={focusedRegion}
-          onFocusedRegion={(newFocusedRegion) => {
-            if (newFocusedRegion && newFocusedRegion.type === FocusMode.CELL) {
-              // Convert cell focus to row focus for full row highlighting
-              setFocusedRegion({
-                type: FocusMode.ROW,
-                row: newFocusedRegion.row,
-                focusSelectionIndex: newFocusedRegion.focusSelectionIndex
-              });
-            } else {
-              setFocusedRegion(newFocusedRegion);
-            }
-          }}
-        >
-          <Column 
-            cellRenderer={renderSelectionCell}
-            columnHeaderCellRenderer={renderSelectionHeader}
-          />
-          <Column 
-            name="ID" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'id')}
-            columnHeaderCellRenderer={() => renderColumnHeader('ID', 'id')}
-          />
-          <Column 
-            name="First Name" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'firstName')}
-            columnHeaderCellRenderer={() => renderColumnHeader('First Name', 'firstName')}
-          />
-          <Column 
-            name="Last Name" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'lastName')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Last Name', 'lastName')}
-          />
-          <Column 
-            name="Email" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'email')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Email', 'email')}
-          />
-          <Column 
-            name="Department" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'department')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Department', 'department')}
-          />
-          <Column 
-            name="Profession" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'profession')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Profession', 'profession')}
-          />
-          <Column 
-            name="Salary" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'salary')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Salary', 'salary')}
-          />
-          <Column 
-            name="Hire Date" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'hireDate')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Hire Date', 'hireDate')}
-          />
-          <Column 
-            name="Active" 
-            cellRenderer={(rowIndex) => renderEditableCell(rowIndex, 'isActive')}
-            columnHeaderCellRenderer={() => renderColumnHeader('Active', 'isActive')}
-          />
-        </Table2>
-      </div>
-    </div>
-  );
+  // Memoize department data to prevent recalculation on every render
+  const departmentTables = useMemo(() => {
+    return Object.values(DepartmentEnum).map(department => {
+      const departmentData = sortedData.filter(person => person.department === department);
+      return {
+        department,
+        data: departmentData,
+        hasData: departmentData.length > 0
+      };
+    }).filter(dept => dept.hasData);
+  }, [sortedData]);
 
   return (
     <div className={`app ${isDarkMode ? 'bp5-dark' : ''}`} style={{ height: '100vh', overflow: 'hidden' }}>
@@ -518,9 +205,28 @@ function App() {
             display: 'flex',
             flexDirection: 'column'
           }}>
-            {renderTable("Engineering Team")}
-            {renderTable("Sales Team")}
-            {renderTable("Marketing Team")}
+            {departmentTables.map(({ department, data }) => (
+              <div key={department} style={{ marginBottom: '40px' }}>
+                <DepartmentTable
+                  title={`${department} Department`}
+                  tableData={data}
+                  sortConfigs={sortConfigs}
+                  selectedRows={selectedRows}
+                  isDarkMode={isDarkMode}
+                  focusedRegion={focusedRegion}
+                  updatePerson={updatePerson}
+                  bulkUpdateColumn={bulkUpdateColumn}
+                  handleSort={handleSort}
+                  clearSort={clearSort}
+                  addCustomProfession={addCustomProfession}
+                  toggleRowSelection={toggleRowSelection}
+                  selectAllRows={selectAllRows}
+                  clearSelection={clearSelection}
+                  openBulkEditDialog={openBulkEditDialog}
+                  setFocusedRegion={setFocusedRegion}
+                />
+              </div>
+            ))}
           </Card>
         </div>
       </div>
